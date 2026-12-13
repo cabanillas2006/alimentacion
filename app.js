@@ -28,8 +28,8 @@
   const SAVE_DELAY_MS = 600;
 
   const PALETTE = [
-    '#C8102E', '#E9A400', '#1F6F5C', '#2D5BA8', '#8E4FB5',
-    '#E06D2C', '#5E8C31', '#0E8AA8', '#B23A7A', '#7A7068'
+    '#1f5c3f', '#d97706', '#2563eb', '#0d9488', '#7c3aed',
+    '#dc2626', '#65a30d', '#0284c7', '#c026d3', '#475569'
   ];
 
   const CATEGORY_CLASS = {
@@ -739,20 +739,20 @@
     $('pearsonSvgContainer').innerHTML = `
       <svg viewBox="0 0 400 240" class="pearson-svg" role="img" aria-label="Diagrama del cuadrado de Pearson">
         <rect x="125" y="45" width="150" height="140" rx="12" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/>
-        <line x1="125" y1="45" x2="275" y2="185" stroke="var(--red-600)" stroke-width="2.2" stroke-dasharray="5 4"/>
-        <line x1="125" y1="185" x2="275" y2="45" stroke="var(--gold-600)" stroke-width="2.2" stroke-dasharray="5 4"/>
-        <circle cx="200" cy="115" r="30" fill="var(--red-600)"/>
+        <line x1="125" y1="45" x2="275" y2="185" stroke="var(--primary)" stroke-width="2.2" stroke-dasharray="5 4"/>
+        <line x1="125" y1="185" x2="275" y2="45" stroke="var(--accent)" stroke-width="2.2" stroke-dasharray="5 4"/>
+        <circle cx="200" cy="115" r="30" fill="var(--primary)"/>
         <text x="200" y="109" text-anchor="middle" fill="#fff" font-size="10" font-weight="600">META</text>
         <text x="200" y="126" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${fmt(target, 2)}</text>
 
         <text x="115" y="40" text-anchor="end" class="ps-name">${esc(short(nameA))}</text>
-        <text x="115" y="58" text-anchor="end" class="ps-val" fill="var(--red-600)">${fmt(valA, 2)}</text>
+        <text x="115" y="58" text-anchor="end" class="ps-val" fill="var(--primary)">${fmt(valA, 2)}</text>
         <text x="115" y="182" text-anchor="end" class="ps-name">${esc(short(nameB))}</text>
-        <text x="115" y="200" text-anchor="end" class="ps-val" fill="var(--gold-700)">${fmt(valB, 2)}</text>
+        <text x="115" y="200" text-anchor="end" class="ps-val" fill="var(--accent-dark)">${fmt(valB, 2)}</text>
 
-        <text x="285" y="42" class="ps-val" fill="var(--red-600)">${fmt(res.partsA, 2)} partes</text>
+        <text x="285" y="42" class="ps-val" fill="var(--primary)">${fmt(res.partsA, 2)} partes</text>
         <text x="285" y="60" class="ps-name">= ${fmt(res.pctA, 1)}% de A</text>
-        <text x="285" y="182" class="ps-val" fill="var(--gold-700)">${fmt(res.partsB, 2)} partes</text>
+        <text x="285" y="182" class="ps-val" fill="var(--accent-dark)">${fmt(res.partsB, 2)} partes</text>
         <text x="285" y="200" class="ps-name">= ${fmt(res.pctB, 1)}% de B</text>
       </svg>`;
   }
