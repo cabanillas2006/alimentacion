@@ -6,4 +6,9 @@ services:
     container_name: nutriracion-pro
     ports:
       - "8080:80"
+    # Copia .env.example a .env y completa tus datos de Supabase.
+    # Si quedan vacías, la app funciona en modo local.
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
     restart: unless-stopped

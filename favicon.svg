@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset=".55" stop-color="#F5B700"/>
+      <stop offset="1" stop-color="#D48A00"/>
+    </radialGradient>
+    <path id="s" d="M-4.4,-21 L0,-48 L4.4,-21 Z"/>
+    <path id="w" d="M0,-21 C5,-26 -5,-31 0,-36 C4.5,-40 -3.5,-43 0,-46" fill="none" stroke-width="3.4" stroke-linecap="round"/>
+  </defs>
+  <g fill="#F5B700" stroke="#B87800" stroke-width=".8" stroke-linejoin="round">
+    <use href="#s"/><use href="#s" transform="rotate(45)"/><use href="#s" transform="rotate(90)"/><use href="#s" transform="rotate(135)"/>
+    <use href="#s" transform="rotate(180)"/><use href="#s" transform="rotate(225)"/><use href="#s" transform="rotate(270)"/><use href="#s" transform="rotate(315)"/>
+  </g>
+  <g stroke="#F5B700">
+    <use href="#w" transform="rotate(22.5)"/><use href="#w" transform="rotate(67.5)"/><use href="#w" transform="rotate(112.5)"/><use href="#w" transform="rotate(157.5)"/>
+    <use href="#w" transform="rotate(202.5)"/><use href="#w" transform="rotate(247.5)"/><use href="#w" transform="rotate(292.5)"/><use href="#w" transform="rotate(337.5)"/>
+  </g>
+  <circle r="20.5" fill="url(#g)" stroke="#B87800" stroke-width="1.6"/>
+  <g fill="none" stroke="#7A4A00" stroke-width="1.6" stroke-linecap="round">
+    <path d="M-12,-9 q5,-3.5 10,0 M2,-9 q5,-3.5 10,0"/>
+    <path d="M0,-6 v9 q-1.6,1.6 -3.6,.6"/>
+    <path d="M-6.5,8.5 q6.5,5 13,0"/>
+  </g>
+  <g fill="#7A4A00">
+    <path d="M-11,-4.5 q4,-4 8,0 q-4,3 -8,0z"/>
+    <path d="M3,-4.5 q4,-4 8,0 q-4,3 -8,0z"/>
+  </g>
+</svg>

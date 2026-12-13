@@ -1,5 +1,12 @@
 .git
 .gitignore
+.gitattributes
+.env
+.env.*
+node_modules
+supabase
+package.json
+package-lock.json
 Dockerfile
 docker-compose.yml
 .dockerignore
