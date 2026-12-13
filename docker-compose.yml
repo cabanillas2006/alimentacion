@@ -1,0 +1,9 @@
+services:
+  nutriracion:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nutriracion-pro
+    ports:
+      - "8080:80"
+    restart: unless-stopped

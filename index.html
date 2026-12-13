@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriRación Pro — Formulador de Raciones para Animales de Producción</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Encabezado principal -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <path d="M16 4C11 9 8 14 8 19a8 8 0 0 0 16 0c0-5-3-10-8-15Z" fill="currentColor" opacity="0.22"/>
+            <path d="M16 4v23M16 12l5-3M16 17l-5-3M16 21l5-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>NutriRación <span class="badge-pro">PRO</span></h1>
+          <p class="brand-sub">Formulador de raciones a mínimo costo para producción animal</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="ctrl-group">
+          <span>Especie y Etapa</span>
+          <select id="speciesSelect"></select>
+        </label>
+
+        <div class="ctrl-group">
+          <span>Base de Cálculo</span>
+          <div class="segmented" role="group" aria-label="Base de cálculo">
+            <button type="button" id="btnBasisBs" class="seg-btn active" data-basis="bs" title="Formular sobre 100% de Materia Seca (recomendado en rumiantes)">Base Seca</button>
+            <button type="button" id="btnBasisTc" class="seg-btn" data-basis="tc" title="Formular sobre alimento Tal Cual / Como Ofrecido (común en cerdos y aves)">Tal Cual</button>
+          </div>
+        </div>
+
+        <label class="ctrl-group ctrl-small">
+          <span>Moneda</span>
+          <select id="currencySelect">
+            <option value="$">$ (USD)</option>
+            <option value="$ MXN">$ MXN</option>
+            <option value="$ COP">$ COP</option>
+            <option value="$ ARS">$ ARS</option>
+            <option value="S/">S/ PEN</option>
+            <option value="€">€ EUR</option>
+          </select>
+        </label>
+
+        <div class="topbar-actions">
+          <button type="button" id="btnOptimizeTop" class="btn btn-primary">
+            <span class="icon-spark">✦</span> Optimizar Mínimo Costo
+          </button>
+          <button type="button" id="btnSavedModal" class="btn btn-outline">Guardadas (<span id="savedCount">0</span>)</button>
+          <button type="button" id="btnExportCsv" class="btn btn-outline">CSV</button>
+          <button type="button" id="btnPrint" class="btn btn-outline">Imprimir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pestañas de navegación -->
+    <nav class="nav-tabs" aria-label="Secciones principales">
+      <button type="button" class="tab-btn active" data-tab="formulator">1. Formulador y Balance</button>
+      <button type="button" class="tab-btn" data-tab="mixsheet">2. Hoja de Mezcla / Comedero</button>
+      <button type="button" class="tab-btn" data-tab="ingredients">3. Banco de Ingredientes</button>
+      <button type="button" class="tab-btn" data-tab="pearson">4. Cuadrado de Pearson</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Encabezado visible solo al imprimir -->
+    <section class="print-header only-print">
+      <div>
+        <h2>Reporte Técnico de Formulación — NutriRación Pro</h2>
+        <p id="printMetaLine"></p>
+      </div>
+      <div class="print-date" id="printDate"></div>
+    </section>
+
+    <!-- ================= TAB 1: FORMULADOR Y BALANCE ================= -->
+    <section id="tab-formulator" class="tab-panel active">
+      <!-- Barra de contexto productivo -->
+      <div class="card herd-bar">
+        <div class="herd-info">
+          <div class="herd-title-row">
+            <span class="species-pill" id="speciesGroupBadge">Rumiante</span>
+            <strong id="stageTitleDisplay">Vaca Alta Producción</strong>
+          </div>
+          <p class="herd-notes" id="stageNotesDisplay"></p>
+        </div>
+
+        <div class="herd-inputs">
+          <label>
+            <span>N° Animales</span>
+            <input type="number" id="numAnimalsInput" min="1" step="1" value="40" />
+          </label>
+          <label>
+            <span>Consumo / animal / día (<span id="intakeBasisLabel">kg MS</span>)</span>
+            <input type="number" id="intakeInput" min="0.01" step="0.1" value="22.5" />
+          </label>
+          <label>
+            <span>Bache / Mezcladora (kg TC)</span>
+            <input type="number" id="batchKgInput" min="1" step="10" value="1000" />
+          </label>
+          <label>
+            <span>Días a preparar</span>
+            <input type="number" id="daysInput" min="1" step="1" value="1" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Alertas dinámicas (ej. Urea en monogástricos o estado del optimizador) -->
+      <div id="solverBanner" class="banner hidden"></div>
+      <div id="safetyBanner" class="banner banner-warn hidden"></div>
+
+      <div class="formulator-grid">
+        <!-- Columna izquierda: Mezcla de ingredientes -->
+        <div class="card panel-mix">
+          <div class="card-header">
+            <div>
+              <h3>Composición de la Ración</h3>
+              <p class="muted">Activa los insumos disponibles, ajusta sus límites (%) o modifica la inclusión manualmente.</p>
+            </div>
+            <div class="mix-header-actions no-print">
+              <button type="button" id="btnLoadPreset" class="btn btn-sm btn-outline" title="Cargar fórmula orientativa para esta etapa">Cargar Base</button>
+              <button type="button" id="btnNormalize" class="btn btn-sm btn-outline" title="Escalar los porcentajes actuales para que sumen 100%">Normalizar 100%</button>
+              <button type="button" id="btnClearMix" class="btn btn-sm btn-ghost">Cero</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table mix-table">
+              <thead>
+                <tr>
+                  <th class="col-check" title="Disponible para optimizar">Uso</th>
+                  <th>Ingrediente</th>
+                  <th class="num">Precio/kg TC</th>
+                  <th class="num">MS%</th>
+                  <th class="num">Mín%</th>
+                  <th class="num">Máx%</th>
+                  <th class="col-pct">Inclusión % (<span id="colBasisTag">BS</span>)</th>
+                  <th class="num">Equiv. % (<span id="colAltBasisTag">TC</span>)</th>
+                  <th class="num">kg/Bache</th>
+                </tr>
+              </thead>
+              <tbody id="mixTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="mix-footer">
+            <div class="sum-indicator">
+              <span>Suma actual (<span id="sumBasisLabel">Base Seca</span>):</span>
+              <strong id="totalPctDisplay" class="mono">100.00%</strong>
+              <span id="sumBadge" class="status-pill ok">Exacto 100%</span>
+            </div>
+            <div class="mix-footer-btns no-print">
+              <button type="button" id="btnSaveRation" class="btn btn-sm btn-outline">Guardar Fórmula</button>
+              <button type="button" id="btnOptimizeMain" class="btn btn-primary">✦ Optimizar Mínimo Costo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: KPIs, Requerimientos y Gráficos -->
+        <div class="panel-analytics">
+          <!-- KPIs -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Costo / kg Tal Cual</span>
+              <strong class="kpi-val mono" id="kpiCostTc">$0.000</strong>
+              <span class="kpi-sub mono" id="kpiCostTon">$0 / Ton TC</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Costo / kg Base Seca</span>
+              <strong class="kpi-val mono" id="kpiCostBs">$0.000</strong>
+              <span class="kpi-sub mono" id="kpiMsPct">MS Dieta: 0.0%</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Costo / Animal / Día</span>
+              <strong class="kpi-val mono" id="kpiCostAnimal">$0.00</strong>
+              <span class="kpi-sub mono" id="kpiIntakeTc">0.0 kg TC / día</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Relación Calcio : Fósforo</span>
+              <strong class="kpi-val mono" id="kpiCaP">0.00 : 1</strong>
+              <span class="kpi-sub" id="kpiCaPNote">Óptimo: 1.5 - 2.5 : 1</span>
+            </div>
+          </div>
+
+          <!-- Balance Nutricional -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Balance Nutricional (<span id="nutBasisLabel">Base Seca</span>)</h3>
+                <p class="muted">Edita los límites Mín/Máx para ajustar a tu establo o granja.</p>
+              </div>
+              <button type="button" id="btnResetReqs" class="btn btn-sm btn-ghost no-print">Restaurar Req.</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table req-table">
+                <thead>
+                  <tr>
+                    <th>Nutriente</th>
+                    <th class="num">Mín</th>
+                    <th class="num">Aporte</th>
+                    <th class="num">Máx</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="nutrientTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Gráfico de Composición y Costo -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Distribución de Mezcla y Costo</h3>
+                <p class="muted">Participación porcentual en la ración e impacto económico</p>
+              </div>
+            </div>
+            <div class="charts-flex">
+              <div class="donut-wrap" id="donutChartContainer"></div>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: HOJA DE MEZCLA / COMEDERO ================= -->
+    <section id="tab-mixsheet" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Orden de Preparación y Hoja de Mezcla (Tal Cual / Como Ofrecido)</h3>
+            <p class="muted">Cantidades físicas exactas para pesar en báscula o carro mezclador.</p>
+          </div>
+          <div class="no-print" style="display:flex;gap:8px;">
+            <button type="button" id="btnMixPrint" class="btn btn-primary btn-sm">Imprimir Hoja</button>
+          </div>
+        </div>
+
+        <div class="mixsheet-summary" id="mixsheetSummary"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ingrediente</th>
+                <th>Categoría</th>
+                <th class="num">% Base Seca</th>
+                <th class="num">% Tal Cual</th>
+                <th class="num">kg / Animal / Día (TC)</th>
+                <th class="num">kg por Bache (<span id="msBatchTitle">1000</span> kg)</th>
+                <th class="num">Peso Acumulado (kg)</th>
+                <th class="num">Total Lote (<span id="msDaysTitle">1</span> d)</th>
+                <th class="num">Costo Bache</th>
+              </tr>
+            </thead>
+            <tbody id="mixsheetBody"></tbody>
+            <tfoot id="mixsheetFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: BANCO DE INGREDIENTES ================= -->
+    <section id="tab-ingredients" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Banco de Materias Primas e Ingredientes</h3>
+            <p class="muted">Valores nutricionales expresados en Base Seca (MS). Todos los precios y nutrientes son editables.</p>
+          </div>
+          <div class="db-toolbar no-print">
+            <input type="search" id="dbSearchInput" placeholder="Buscar ingrediente..." />
+            <select id="dbCategoryFilter">
+              <option value="all">Todas las categorías</option>
+              <option value="Forraje">Forraje</option>
+              <option value="Energético">Energético</option>
+              <option value="Proteico">Proteico</option>
+              <option value="Mineral / Aditivo">Mineral / Aditivo</option>
+            </select>
+            <button type="button" id="btnAddIngredient" class="btn btn-primary btn-sm">+ Nuevo Ingrediente</button>
+            <button type="button" id="btnResetDb" class="btn btn-outline btn-sm">Restaurar Base</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table db-table">
+            <thead>
+              <tr>
+                <th>Activo</th>
+                <th>Ingrediente</th>
+                <th>Categoría</th>
+                <th class="num">Precio/kg TC</th>
+                <th class="num">MS%</th>
+                <th class="num">PC%</th>
+                <th class="num">EM Mcal/kg</th>
+                <th class="num">TDN%</th>
+                <th class="num">FDN%</th>
+                <th class="num">FC%</th>
+                <th class="num">EE%</th>
+                <th class="num">Ca%</th>
+                <th class="num">P%</th>
+                <th class="num">Lis%</th>
+                <th class="no-print">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="dbTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: CUADRADO DE PEARSON ================= -->
+    <section id="tab-pearson" class="tab-panel">
+      <div class="pearson-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Calculadora del Cuadrado de Pearson</h3>
+              <p class="muted">Método clásico para balancear rápidamente 2 ingredientes según un nutriente objetivo (Proteína Cruda o Energía).</p>
+            </div>
+          </div>
+
+          <div class="pearson-form">
+            <label>
+              <span>Nutriente a balancear</span>
+              <select id="pearsonNutrient">
+                <option value="pc">Proteína Cruda (PC %)</option>
+                <option value="em">Energía Metabolizable (EM Mcal/kg)</option>
+                <option value="tnd">TDN (%)</option>
+              </select>
+            </label>
+
+            <div class="pearson-pair">
+              <div>
+                <label>
+                  <span>Ingrediente A (Fuente 1)</span>
+                  <select id="pearsonIngA"></select>
+                </label>
+                <label>
+                  <span>Valor Ingrediente A</span>
+                  <input type="number" id="pearsonValA" step="0.01" />
+                </label>
+              </div>
+              <div>
+                <label>
+                  <span>Ingrediente B (Fuente 2)</span>
+                  <select id="pearsonIngB"></select>
+                </label>
+                <label>
+                  <span>Valor Ingrediente B</span>
+                  <input type="number" id="pearsonValB" step="0.01" />
+                </label>
+              </div>
+            </div>
+
+            <div class="pearson-pair">
+              <label>
+                <span>Objetivo deseado en la mezcla</span>
+                <input type="number" id="pearsonTarget" step="0.1" value="16.0" />
+              </label>
+              <label>
+                <span>Cantidad total a preparar (kg)</span>
+                <input type="number" id="pearsonTotalKg" step="10" value="1000" />
+              </label>
+            </div>
+
+            <div id="pearsonError" class="banner banner-warn hidden"></div>
+            <div id="pearsonResultBox" class="pearson-result"></div>
+
+            <div style="margin-top:12px;">
+              <button type="button" id="btnApplyPearson" class="btn btn-primary">Pasar esta mezcla de 2 ingredientes al Formulador</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Diagrama Visual</h3>
+              <p class="muted">Cálculo en cruz de partes proporcionales</p>
+            </div>
+          </div>
+          <div id="pearsonSvgContainer" class="pearson-svg-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Agregar Ingrediente -->
+  <div id="modalAddIng" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalAddTitle">
+    <div class="modal-backdrop" data-close="modalAddIng"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalAddTitle">Nuevo Ingrediente</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="modalAddIng">✕</button>
+      </div>
+      <form id="formAddIngredient" class="modal-body">
+        <div class="form-grid-2">
+          <label>
+            <span>Nombre del ingrediente *</span>
+            <input type="text" id="newIngName" required placeholder="Ej. Pasto Estrella Verde" />
+          </label>
+          <label>
+            <span>Categoría</span>
+            <select id="newIngCat">
+              <option value="Forraje">Forraje</option>
+              <option value="Energético">Energético</option>
+              <option value="Proteico">Proteico</option>
+              <option value="Mineral / Aditivo">Mineral / Aditivo</option>
+            </select>
+          </label>
+          <label>
+            <span>Precio por kg Tal Cual *</span>
+            <input type="number" id="newIngPrice" step="0.001" min="0" value="0.20" required />
+          </label>
+          <label>
+            <span>Materia Seca (MS %) *</span>
+            <input type="number" id="newIngMs" step="0.1" min="1" max="100" value="88" required />
+          </label>
+          <label>
+            <span>Proteína Cruda (% MS)</span>
+            <input type="number" id="newIngPc" step="0.1" min="0" value="12.0" />
+          </label>
+          <label>
+            <span>Energía Metabolizable (Mcal/kg MS)</span>
+            <input type="number" id="newIngEm" step="0.01" min="0" value="2.50" />
+          </label>
+          <label>
+            <span>TDN (% MS)</span>
+            <input type="number" id="newIngTnd" step="0.1" min="0" value="68.0" />
+          </label>
+          <label>
+            <span>FDN (% MS)</span>
+            <input type="number" id="newIngFdn" step="0.1" min="0" value="35.0" />
+          </label>
+          <label>
+            <span>Fibra Cruda (% MS)</span>
+            <input type="number" id="newIngFc" step="0.1" min="0" value="15.0" />
+          </label>
+          <label>
+            <span>Grasa / EE (% MS)</span>
+            <input type="number" id="newIngEe" step="0.1" min="0" value="3.0" />
+          </label>
+          <label>
+            <span>Calcio (% MS)</span>
+            <input type="number" id="newIngCa" step="0.01" min="0" value="0.25" />
+          </label>
+          <label>
+            <span>Fósforo (% MS)</span>
+            <input type="number" id="newIngP" step="0.01" min="0" value="0.25" />
+          </label>
+          <label>
+            <span>Lisina (% MS)</span>
+            <input type="number" id="newIngLis" step="0.01" min="0" value="0.40" />
+          </label>
+          <label>
+            <span>Inclusión Máxima (%)</span>
+            <input type="number" id="newIngMax" step="1" min="0" max="100" value="50" />
+          </label>
+        </div>
+        <label class="checkbox-inline" style="margin-top:10px;">
+          <input type="checkbox" id="newIngRuminantOnly" />
+          <span>Solo apto para rumiantes (ej. forraje tosco o NNP/urea)</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modalAddIng">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Ingrediente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Raciones Guardadas -->
+  <div id="modalSaved" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalSavedTitle">
+    <div class="modal-backdrop" data-close="modalSaved"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalSavedTitle">Raciones Guardadas</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="modalSaved">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="savedListContainer" class="saved-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="data.js"></script>
+  <script defer src="solver.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
